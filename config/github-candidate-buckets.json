@@ -1,0 +1,38 @@
+[
+  {
+    "name": "recent-created-stars",
+    "query": "created:>=2026-04-07 stars:>=25 archived:false fork:false",
+    "sort": "updated",
+    "limit": 100
+  },
+  {
+    "name": "recent-active-stars",
+    "query": "pushed:>=2026-04-07 stars:>=100 archived:false fork:false",
+    "sort": "updated",
+    "limit": 100
+  },
+  {
+    "name": "agent-runtime",
+    "query": "\"agent runtime\" created:>=2026-01-01 archived:false fork:false",
+    "sort": "updated",
+    "limit": 100
+  },
+  {
+    "name": "coding-agents",
+    "query": "\"coding agent\" OR \"code agent\" created:>=2026-01-01 archived:false fork:false",
+    "sort": "updated",
+    "limit": 100
+  },
+  {
+    "name": "browser-use",
+    "query": "\"browser use\" OR \"browser automation\" created:>=2026-01-01 archived:false fork:false",
+    "sort": "updated",
+    "limit": 100
+  },
+  {
+    "name": "sandbox-runner",
+    "query": "sandbox runner OR devcontainer OR workspace runtime created:>=2026-01-01 archived:false fork:false",
+    "sort": "updated",
+    "limit": 100
+  }
+]
