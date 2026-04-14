@@ -5,7 +5,7 @@
 
 A command-line tool for interacting with X (Twitter) via its internal GraphQL API.
 
-Fetch timelines, tweets, user profiles, search results, followers, and following lists directly from your terminal.
+Fetch timelines, bookmarks, tweets, user profiles, search results, followers, and following lists directly from your terminal.
 
 ## Installation
 
@@ -34,11 +34,27 @@ That installs the skill to `~/.claude/skills/x-cli` and `~/.codex/skills/x-cli` 
 
 ## Authentication
 
-x-cli uses browser-based authentication. On login, a Chrome window opens for you to sign in to X (supports Google OAuth, email/password, etc.). Session credentials are stored locally at `~/.x-cli/credentials.json`.
+x-cli supports three auth paths:
+- browser login (`x-cli auth login`)
+- raw cookie import (`x-cli auth import --cookies ...` or `--cookies-file ...`)
+- HAR import (`x-cli auth import --har capture.har`)
+
+Session credentials are stored locally at `~/.x-cli/credentials.json`.
 
 ```bash
 # Log in via browser
 x-cli auth login
+
+# Import from a raw cookie header or file
+x-cli auth import --cookies 'ct0=...; auth_token=...; twid=u%3D...'
+x-cli auth import --cookies-file ./minzi-x.cookie
+
+# Import directly from a HAR export
+x-cli auth import --har "/Users/minzi/Downloads/x.com_Archive [YY-MM-DD HH-MM-SS].har"
+
+# Export the current cookie header for secure storage (for example in a git-crypt repo)
+x-cli auth export --out ./minzi-x.cookie --format cookie-header
+# `--format json` is also available, but it writes the full credential blob
 
 # Check auth status
 x-cli auth status
@@ -52,14 +68,20 @@ x-cli auth logout
 ### Timeline
 
 ```bash
-# Home timeline
+# Home / For You timeline
 x-cli timeline home
+
+# Latest / Following timeline
+x-cli timeline latest
 
 # A user's tweets
 x-cli timeline user @elonmusk
 
 # Paginate through all results
 x-cli timeline home --all --max-pages 5
+
+# Emit normalized JSONL for agent/indexing workflows
+x-cli timeline latest --all --max-pages 5 --jsonl --out ./captures/latest.jsonl
 ```
 
 | Flag | Default | Description |
@@ -68,6 +90,8 @@ x-cli timeline home --all --max-pages 5
 | `--cursor` | | Pagination cursor |
 | `--all` | false | Auto-paginate through results |
 | `--max-pages` | 10 | Max pages when using `--all` |
+| `--jsonl` | false | Emit normalized tweet records as JSON Lines |
+| `--out` | | Write JSON or JSONL output to a file |
 
 ### Search
 
@@ -80,6 +104,9 @@ x-cli search "breaking news" --type latest
 
 # People
 x-cli search "elon" --type people
+
+# Multi-page JSONL capture for agent workflows
+x-cli search "agent runtime" --type latest --all --max-pages 5 --jsonl --out ./captures/search-agent-runtime.jsonl
 ```
 
 | Flag | Default | Description |
@@ -87,6 +114,29 @@ x-cli search "elon" --type people
 | `--count` | 20 | Results per page |
 | `--cursor` | | Pagination cursor |
 | `--type` | top | Search type: `top`, `latest`, `people`, `media` |
+| `--all` | false | Auto-paginate through results |
+| `--max-pages` | 10 | Max pages when using `--all` |
+| `--jsonl` | false | Emit normalized tweet records as JSON Lines |
+| `--out` | | Write JSON or JSONL output to a file |
+
+### Bookmarks
+
+```bash
+# First page of bookmarks
+x-cli bookmarks
+
+# Full bookmarks capture for later agent review
+x-cli bookmarks --all --max-pages 20 --jsonl --out ./captures/bookmarks.jsonl
+```
+
+| Flag | Default | Description |
+|------|---------|-------------|
+| `--count` | 20 | Bookmarks per page |
+| `--cursor` | | Pagination cursor |
+| `--all` | false | Auto-paginate through bookmarks |
+| `--max-pages` | 10 | Max pages when using `--all` |
+| `--jsonl` | false | Emit normalized tweet records as JSON Lines |
+| `--out` | | Write JSON or JSONL output to a file |
 
 ### User Profile
 
@@ -132,7 +182,26 @@ Most commands that return lists support cursor-based pagination. When results ar
 Next page: x-cli timeline home --cursor "DAABCgABGRI..."
 ```
 
-Use `--all` on timeline commands to auto-paginate. Rate limits are respected automatically with wait-and-retry.
+Use `--all` on timeline, search, and bookmarks commands to auto-paginate. Rate limits are respected automatically with wait-and-retry.
+
+## Query ID Rotation
+
+X rotates GraphQL query IDs on every deploy. x-cli now ships with a baked baseline plus a local cache at `~/.x-cli/query_ids.json`.
+
+Refresh the cache with:
+
+```bash
+x-cli query-ids refresh
+```
+
+That command uses a combination of:
+- public bundle scraping from `x.com`
+- authenticated route capture through headless Chrome/CDP (for route-specific operations like bookmarks)
+
+If a command hits a GraphQL 404 because a query ID rotated, x-cli will attempt one refresh-and-retry automatically.
+
+For a practical capture workflow, see:
+- `docs/agent-feed-bookmarks-workflow.md`
 
 ## Project Structure
 
@@ -143,10 +212,12 @@ x-cli/
 ├── cmd/                    # CLI command definitions (cobra)
 │   ├── root.go
 │   ├── auth.go
+│   ├── bookmarks.go
 │   ├── timeline.go
 │   ├── user.go
 │   ├── tweet.go
 │   ├── search.go
+│   ├── query_ids.go
 │   └── followers.go
 └── internal/
     ├── api/                # GraphQL API client & endpoint registry
@@ -154,10 +225,6 @@ x-cli/
     ├── models/             # Domain types (Tweet, User, Timeline)
     └── output/             # Pretty-print & JSON output formatting
 ```
-
-## Query ID Rotation
-
-X rotates GraphQL query IDs on every deploy. If you start seeing 404 errors across all commands, the IDs need updating. They can be extracted from X's production JavaScript bundle (`main.*.js`) or captured from browser network traffic. Update `internal/api/endpoints.go` with the new IDs.
 
 ## License
 
