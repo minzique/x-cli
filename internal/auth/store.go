@@ -39,6 +39,10 @@ func credentialsPath() (string, error) {
 	return filepath.Join(dir, credentialsFile), nil
 }
 
+func CredentialsPath() (string, error) {
+	return credentialsPath()
+}
+
 func Load() (*Credentials, error) {
 	path, err := credentialsPath()
 	if err != nil {
@@ -55,10 +59,16 @@ func Load() (*Credentials, error) {
 	if err := json.Unmarshal(data, &creds); err != nil {
 		return nil, fmt.Errorf("parse credentials: %w", err)
 	}
+	if err := ValidateCredentials(&creds); err != nil {
+		return nil, fmt.Errorf("invalid stored credentials: %w", err)
+	}
 	return &creds, nil
 }
 
 func Save(c *Credentials) error {
+	if err := ValidateCredentials(c); err != nil {
+		return err
+	}
 	path, err := credentialsPath()
 	if err != nil {
 		return err

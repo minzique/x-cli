@@ -12,9 +12,6 @@ import (
 	"github.com/chromedp/chromedp"
 )
 
-// Well-known bearer token used by X's web app
-const defaultBearerToken = "Bearer AAAAAAAAAAAAAAAAAAAAANRILgAAAAAAnNwIzUejRCOuH5E6I8xnZz4puTs%3D1Zv7ttfk8LF81IUq16cHjhLTvJu4FA33AGWWjCpTnA"
-
 const loginTimeout = 5 * time.Minute
 
 // BrowserLogin opens a visible Chrome window for the user to log in to X,
@@ -123,7 +120,7 @@ func BrowserLogin(ctx context.Context) (*Credentials, error) {
 
 	// Build credentials from cookies
 	creds := &Credentials{
-		BearerToken: defaultBearerToken,
+		BearerToken: DefaultBearerToken,
 		CreatedAt:   time.Now(),
 	}
 
