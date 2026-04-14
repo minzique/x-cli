@@ -3,29 +3,34 @@ package api
 // EndpointDef describes a GraphQL endpoint's operation details.
 type EndpointDef struct {
 	// QueryID is the hash-like identifier in the URL path. Rotates on X deploys.
-	QueryID       string
-	OperationName string
-	Method        string // "GET" or "POST"
-	HasFeatures   bool
+	QueryID         string
+	OperationName   string
+	Method          string // "GET" or "POST"
+	HasFeatures     bool
 	HasFieldToggles bool
 }
 
 // Endpoints maps operation names to their definitions.
-// QueryIDs must be updated when X rotates them (on deploys).
-// These can be extracted from X's JS bundles or captured from network traffic.
-// Query IDs scraped from X's production JS bundle (main.*.js).
-// Last updated: 2026-03-13
-// These rotate on every X deploy — run `x-cli update-ids` or re-scrape manually.
+// QueryIDs rotate on X deploys. The baked values are only a baseline.
+// `x-cli query-ids refresh` captures newer values from X bundles and authenticated routes,
+// persists them at `~/.x-cli/query_ids.json`, and `NewClient()` automatically applies the cache.
 var Endpoints = map[string]EndpointDef{
 	"HomeTimeline": {
-		QueryID:         "-HtXlyhboD0-JLXJ-xo9Vg",
+		QueryID:         "y7EXm-q2D84r46khKFkSBA",
 		OperationName:   "HomeTimeline",
 		Method:          "GET",
 		HasFeatures:     true,
 		HasFieldToggles: true,
 	},
+	"HomeLatestTimeline": {
+		QueryID:         "2ee46L1AFXmnTa0EvUog-Q",
+		OperationName:   "HomeLatestTimeline",
+		Method:          "GET",
+		HasFeatures:     true,
+		HasFieldToggles: true,
+	},
 	"UserTweets": {
-		QueryID:         "Y59DTUMfcKmUAATiT2SlTw",
+		QueryID:         "x3B_xLqC0yZawOB7WQhaVQ",
 		OperationName:   "UserTweets",
 		Method:          "GET",
 		HasFeatures:     true,
@@ -46,14 +51,14 @@ var Endpoints = map[string]EndpointDef{
 		HasFieldToggles: true,
 	},
 	"SearchTimeline": {
-		QueryID:         "oKkjeoNFNQN7IeK7AHYc0A",
+		QueryID:         "pCd62NDD9dlCDgEGgEVHMg",
 		OperationName:   "SearchTimeline",
 		Method:          "POST",
 		HasFeatures:     true,
 		HasFieldToggles: true,
 	},
 	"UserByScreenName": {
-		QueryID:         "pLsOiyHJ1eFwPJlNmLp4Bg",
+		QueryID:         "IGgvgiOx4QZndDHuD3x9TQ",
 		OperationName:   "UserByScreenName",
 		Method:          "GET",
 		HasFeatures:     true,
@@ -67,14 +72,14 @@ var Endpoints = map[string]EndpointDef{
 		HasFieldToggles: true,
 	},
 	"Followers": {
-		QueryID:         "xBB-_3k-LNxWg8TFpuQiWQ",
+		QueryID:         "-WcGoRt8IQuPm-l1ymgy6g",
 		OperationName:   "Followers",
 		Method:          "POST",
 		HasFeatures:     true,
 		HasFieldToggles: true,
 	},
 	"Following": {
-		QueryID:         "OEx3R66nP411LbwQ0xgAIg",
+		QueryID:         "vWCjN9gcTJiXzzMPR5Oxzw",
 		OperationName:   "Following",
 		Method:          "GET",
 		HasFeatures:     true,
@@ -83,6 +88,20 @@ var Endpoints = map[string]EndpointDef{
 	"BlueVerifiedFollowers": {
 		QueryID:         "lsph9HGDm9-osG2BJO8RFg",
 		OperationName:   "BlueVerifiedFollowers",
+		Method:          "GET",
+		HasFeatures:     true,
+		HasFieldToggles: true,
+	},
+	"Bookmarks": {
+		QueryID:         "YCrjINs3IPbkSl5FQf_tpA",
+		OperationName:   "Bookmarks",
+		Method:          "GET",
+		HasFeatures:     true,
+		HasFieldToggles: false,
+	},
+	"BookmarkSearchTimeline": {
+		QueryID:         "v8WqjYtOA2VZXidz0tEZgQ",
+		OperationName:   "BookmarkSearchTimeline",
 		Method:          "GET",
 		HasFeatures:     true,
 		HasFieldToggles: true,
