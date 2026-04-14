@@ -10,31 +10,31 @@ import (
 
 // Tweet represents a parsed tweet.
 type Tweet struct {
-	ID           string
-	FullText     string
-	Author       UserSummary
-	CreatedAt    time.Time
-	RetweetCount int
-	LikeCount    int
-	ReplyCount   int
-	QuoteCount   int
-	BookmarkCount int
-	ViewCount    int
-	IsRetweet    bool
-	IsQuote      bool
-	Language     string
-	InReplyTo    string
-	Media        []Media
-	QuotedTweet  *Tweet
+	ID            string      `json:"id"`
+	FullText      string      `json:"full_text"`
+	Author        UserSummary `json:"author"`
+	CreatedAt     time.Time   `json:"created_at"`
+	RetweetCount  int         `json:"retweet_count"`
+	LikeCount     int         `json:"like_count"`
+	ReplyCount    int         `json:"reply_count"`
+	QuoteCount    int         `json:"quote_count"`
+	BookmarkCount int         `json:"bookmark_count"`
+	ViewCount     int         `json:"view_count"`
+	IsRetweet     bool        `json:"is_retweet"`
+	IsQuote       bool        `json:"is_quote"`
+	Language      string      `json:"language"`
+	InReplyTo     string      `json:"in_reply_to"`
+	Media         []Media     `json:"media"`
+	QuotedTweet   *Tweet      `json:"quoted_tweet,omitempty"`
 }
 
 // Media represents a media attachment on a tweet.
 type Media struct {
-	Type     string // "photo", "video", "animated_gif"
-	URL      string
-	Width    int
-	Height   int
-	VideoURL string // Best quality video variant URL
+	Type     string `json:"type"` // "photo", "video", "animated_gif"
+	URL      string `json:"url"`
+	Width    int    `json:"width"`
+	Height   int    `json:"height"`
+	VideoURL string `json:"video_url"` // Best quality video variant URL
 }
 
 // ParseTweet extracts a Tweet from a gjson result pointing at a tweet_results.result.
@@ -138,6 +138,13 @@ func ParseTweet(r gjson.Result) *Tweet {
 }
 
 // TimeAgo returns a human-readable relative time string.
+func (t *Tweet) Permalink() string {
+	if t == nil || t.ID == "" || t.Author.ScreenName == "" {
+		return ""
+	}
+	return "https://x.com/" + t.Author.ScreenName + "/status/" + t.ID
+}
+
 func (t *Tweet) TimeAgo() string {
 	d := time.Since(t.CreatedAt)
 	switch {

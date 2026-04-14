@@ -7,7 +7,6 @@ import (
 
 	"github.com/paolo/x-cli/internal/api"
 	"github.com/paolo/x-cli/internal/models"
-	"github.com/paolo/x-cli/internal/output"
 	"github.com/spf13/cobra"
 )
 
@@ -15,6 +14,8 @@ var timelineCount int
 var timelineCursor string
 var timelineAll bool
 var timelineMaxPages int
+var timelineJSONL bool
+var timelineOut string
 
 var timelineCmd = &cobra.Command{
 	Use:   "timeline",
@@ -29,23 +30,51 @@ var timelineHomeCmd = &cobra.Command{
 		if err != nil {
 			return err
 		}
+		return runPaginatedTweets(paginatedTweetRunOptions{
+			Command:  "x-cli timeline home",
+			Source:   "timeline/home",
+			Cursor:   timelineCursor,
+			Count:    timelineCount,
+			All:      timelineAll,
+			MaxPages: timelineMaxPages,
+			JSONL:    timelineJSONL,
+			OutPath:  timelineOut,
+			WaitIfNeeded: func() {
+				if client.LastRateLimit != nil {
+					client.LastRateLimit.WaitIfNeeded()
+				}
+			},
+		}, func(cursor string) (page models.TimelinePage, rawJSON []byte, err error) {
+			return client.GetHomeTimeline(context.Background(), timelineCount, cursor)
+		})
+	},
+}
 
-		if timelineAll {
-			return paginateTimeline(client, "x-cli timeline home", func(cursor string) (models.TimelinePage, []byte, error) {
-				return client.GetHomeTimeline(context.Background(), timelineCount, cursor)
-			})
-		}
-
-		page, rawJSON, err := client.GetHomeTimeline(context.Background(), timelineCount, timelineCursor)
+var timelineLatestCmd = &cobra.Command{
+	Use:   "latest",
+	Short: "View your latest/following home timeline",
+	RunE: func(cmd *cobra.Command, args []string) error {
+		client, err := api.NewClient()
 		if err != nil {
-			return fmt.Errorf("fetch home timeline: %w", err)
+			return err
 		}
-
-		output.PrintTweets(page.Tweets, jsonOutput, rawJSON)
-		if !jsonOutput {
-			output.PrintCursor("x-cli timeline home", page.NextCursor)
-		}
-		return nil
+		return runPaginatedTweets(paginatedTweetRunOptions{
+			Command:  "x-cli timeline latest",
+			Source:   "timeline/latest",
+			Cursor:   timelineCursor,
+			Count:    timelineCount,
+			All:      timelineAll,
+			MaxPages: timelineMaxPages,
+			JSONL:    timelineJSONL,
+			OutPath:  timelineOut,
+			WaitIfNeeded: func() {
+				if client.LastRateLimit != nil {
+					client.LastRateLimit.WaitIfNeeded()
+				}
+			},
+		}, func(cursor string) (page models.TimelinePage, rawJSON []byte, err error) {
+			return client.GetHomeLatestTimeline(context.Background(), timelineCount, cursor)
+		})
 	},
 }
 
@@ -65,60 +94,25 @@ var timelineUserCmd = &cobra.Command{
 			return fmt.Errorf("resolve @%s: %w", handle, err)
 		}
 
-		if timelineAll {
-			return paginateTimeline(client, fmt.Sprintf("x-cli timeline user @%s", handle), func(cursor string) (models.TimelinePage, []byte, error) {
-				return client.GetUserTweets(context.Background(), userID, timelineCount, cursor)
-			})
-		}
-
-		page, rawJSON, err := client.GetUserTweets(context.Background(), userID, timelineCount, timelineCursor)
-		if err != nil {
-			return fmt.Errorf("fetch tweets for @%s: %w", handle, err)
-		}
-
-		output.PrintTweets(page.Tweets, jsonOutput, rawJSON)
-		if !jsonOutput {
-			output.PrintCursor(fmt.Sprintf("x-cli timeline user @%s", handle), page.NextCursor)
-		}
-		return nil
+		return runPaginatedTweets(paginatedTweetRunOptions{
+			Command:  fmt.Sprintf("x-cli timeline user @%s", handle),
+			Source:   "timeline/user",
+			Query:    handle,
+			Cursor:   timelineCursor,
+			Count:    timelineCount,
+			All:      timelineAll,
+			MaxPages: timelineMaxPages,
+			JSONL:    timelineJSONL,
+			OutPath:  timelineOut,
+			WaitIfNeeded: func() {
+				if client.LastRateLimit != nil {
+					client.LastRateLimit.WaitIfNeeded()
+				}
+			},
+		}, func(cursor string) (page models.TimelinePage, rawJSON []byte, err error) {
+			return client.GetUserTweets(context.Background(), userID, timelineCount, cursor)
+		})
 	},
-}
-
-type timelineFetcher func(cursor string) (models.TimelinePage, []byte, error)
-
-func paginateTimeline(client *api.Client, cmdName string, fetch timelineFetcher) error {
-	cursor := timelineCursor
-	totalTweets := 0
-
-	for page := 0; page < timelineMaxPages; page++ {
-		result, rawJSON, err := fetch(cursor)
-		if err != nil {
-			return err
-		}
-
-		if jsonOutput {
-			output.PrintTweets(nil, true, rawJSON)
-		} else {
-			output.PrintTweets(result.Tweets, false, nil)
-		}
-
-		totalTweets += len(result.Tweets)
-		cursor = result.NextCursor
-
-		if cursor == "" || len(result.Tweets) == 0 {
-			break
-		}
-
-		// Check rate limits between pages
-		if client.LastRateLimit != nil {
-			client.LastRateLimit.WaitIfNeeded()
-		}
-	}
-
-	if !jsonOutput {
-		fmt.Printf("\nFetched %d tweets across %d pages.\n", totalTweets, min(timelineMaxPages, totalTweets/timelineCount+1))
-	}
-	return nil
 }
 
 func init() {
@@ -126,7 +120,9 @@ func init() {
 	timelineCmd.PersistentFlags().StringVar(&timelineCursor, "cursor", "", "Pagination cursor")
 	timelineCmd.PersistentFlags().BoolVar(&timelineAll, "all", false, "Auto-paginate through all results")
 	timelineCmd.PersistentFlags().IntVar(&timelineMaxPages, "max-pages", 10, "Max pages when using --all")
+	timelineCmd.PersistentFlags().BoolVar(&timelineJSONL, "jsonl", false, "Emit normalized tweet records as JSON Lines")
+	timelineCmd.PersistentFlags().StringVar(&timelineOut, "out", "", "Write JSON or JSONL output to a file")
 
-	timelineCmd.AddCommand(timelineHomeCmd, timelineUserCmd)
+	timelineCmd.AddCommand(timelineHomeCmd, timelineLatestCmd, timelineUserCmd)
 	rootCmd.AddCommand(timelineCmd)
 }

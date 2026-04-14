@@ -8,25 +8,25 @@ import (
 
 // User represents a parsed X user profile.
 type User struct {
-	ID              string
-	ScreenName      string
-	Name            string
-	Description     string
-	Location        string
-	URL             string
-	FollowersCount  int
-	FriendsCount    int
-	StatusesCount   int
-	FavouritesCount int
-	MediaCount      int
-	ListedCount     int
-	IsBlueVerified  bool
-	IsVerified      bool
-	IsProtected     bool
-	ProfileImageURL string
-	ProfileBannerURL string
-	CreatedAt       string
-	PinnedTweetIDs  []string
+	ID               string   `json:"id"`
+	ScreenName       string   `json:"screen_name"`
+	Name             string   `json:"name"`
+	Description      string   `json:"description"`
+	Location         string   `json:"location"`
+	URL              string   `json:"url"`
+	FollowersCount   int      `json:"followers_count"`
+	FriendsCount     int      `json:"friends_count"`
+	StatusesCount    int      `json:"statuses_count"`
+	FavouritesCount  int      `json:"favourites_count"`
+	MediaCount       int      `json:"media_count"`
+	ListedCount      int      `json:"listed_count"`
+	IsBlueVerified   bool     `json:"is_blue_verified"`
+	IsVerified       bool     `json:"is_verified"`
+	IsProtected      bool     `json:"is_protected"`
+	ProfileImageURL  string   `json:"profile_image_url"`
+	ProfileBannerURL string   `json:"profile_banner_url"`
+	CreatedAt        string   `json:"created_at"`
+	PinnedTweetIDs   []string `json:"pinned_tweet_ids"`
 }
 
 // ParseUser extracts a User from a gjson result pointing at a user result object.
@@ -69,11 +69,11 @@ func ParseUser(r gjson.Result) User {
 
 // UserSummary is a compact user representation embedded in tweet results.
 type UserSummary struct {
-	ID             string
-	ScreenName     string
-	Name           string
-	IsBlueVerified bool
-	ProfileImageURL string
+	ID              string `json:"id"`
+	ScreenName      string `json:"screen_name"`
+	Name            string `json:"name"`
+	IsBlueVerified  bool   `json:"is_blue_verified"`
+	ProfileImageURL string `json:"profile_image_url"`
 }
 
 // ParseUserSummary extracts a compact user from a tweet's core.user_results.result.
