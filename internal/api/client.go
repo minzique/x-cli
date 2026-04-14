@@ -27,6 +27,7 @@ type Client struct {
 
 // NewClient creates a new API client from stored credentials.
 func NewClient() (*Client, error) {
+	ensureQueryIDCacheLoaded()
 	creds, err := auth.Load()
 	if err != nil {
 		return nil, err
@@ -40,6 +41,25 @@ func NewClient() (*Client, error) {
 
 // GraphQL dispatches to GraphQLGet or GraphQLPost based on the endpoint's Method field.
 func (c *Client) GraphQL(ctx context.Context, endpoint EndpointDef, variables interface{}) ([]byte, error) {
+	data, err := c.graphQLOnce(ctx, endpoint, variables)
+	if err == nil || !strings.Contains(err.Error(), "API error (HTTP 404)") {
+		return data, err
+	}
+
+	refreshed, refreshErr := RefreshQueryIDs(ctx, c.credentials)
+	if refreshErr != nil {
+		return data, err
+	}
+	freshQueryID, ok := refreshed[endpoint.OperationName]
+	if !ok || freshQueryID == endpoint.QueryID || freshQueryID == "" {
+		return data, err
+	}
+	freshEndpoint := endpoint
+	freshEndpoint.QueryID = freshQueryID
+	return c.graphQLOnce(ctx, freshEndpoint, variables)
+}
+
+func (c *Client) graphQLOnce(ctx context.Context, endpoint EndpointDef, variables interface{}) ([]byte, error) {
 	if endpoint.Method == "POST" {
 		return c.GraphQLPost(ctx, endpoint, variables)
 	}
