@@ -9,6 +9,15 @@ import (
 
 // GetHomeTimeline fetches the authenticated user's home timeline.
 func (c *Client) GetHomeTimeline(ctx context.Context, count int, cursor string) (models.TimelinePage, []byte, error) {
+	return c.getHomeTimeline(ctx, Endpoints["HomeTimeline"], count, cursor)
+}
+
+// GetHomeLatestTimeline fetches the authenticated user's chronological/following home timeline.
+func (c *Client) GetHomeLatestTimeline(ctx context.Context, count int, cursor string) (models.TimelinePage, []byte, error) {
+	return c.getHomeTimeline(ctx, Endpoints["HomeLatestTimeline"], count, cursor)
+}
+
+func (c *Client) getHomeTimeline(ctx context.Context, endpoint EndpointDef, count int, cursor string) (models.TimelinePage, []byte, error) {
 	vars := map[string]interface{}{
 		"count":                  count,
 		"includePromotedContent": true,
@@ -18,7 +27,7 @@ func (c *Client) GetHomeTimeline(ctx context.Context, count int, cursor string) 
 		vars["cursor"] = cursor
 	}
 
-	data, err := c.GraphQL(ctx, Endpoints["HomeTimeline"], vars)
+	data, err := c.GraphQL(ctx, endpoint, vars)
 	if err != nil {
 		return models.TimelinePage{}, nil, err
 	}
@@ -31,11 +40,11 @@ func (c *Client) GetHomeTimeline(ctx context.Context, count int, cursor string) 
 // GetUserTweets fetches tweets from a specific user.
 func (c *Client) GetUserTweets(ctx context.Context, userID string, count int, cursor string) (models.TimelinePage, []byte, error) {
 	vars := map[string]interface{}{
-		"userId":                 userID,
-		"count":                  count,
-		"includePromotedContent": true,
+		"userId":                                 userID,
+		"count":                                  count,
+		"includePromotedContent":                 true,
 		"withQuickPromoteEligibilityTweetFields": true,
-		"withVoice": true,
+		"withVoice":                              true,
 	}
 	if cursor != "" {
 		vars["cursor"] = cursor
